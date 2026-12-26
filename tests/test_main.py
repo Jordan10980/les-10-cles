@@ -41,7 +41,7 @@ def test_affiche_le_classement(monkeypatch, capsys):
     monkeypatch.setattr(main, "lire_ventes", lambda fichiers: None)
     monkeypatch.setattr(main, "nettoyer_ventes", lambda brut: ventes)
 
-    service = main.preparer_service()
+    service, _ = main.preparer_service()
 
     assert "Paris 6e" in (affichage := capsys.readouterr().out)
     assert "14 288 €/m²" in affichage
@@ -52,12 +52,21 @@ def test_affiche_le_classement(monkeypatch, capsys):
 def test_ouvre_le_site_puis_s_arrete(monkeypatch, capsys, options, ouvertures):
     """Le navigateur s'ouvre, sauf si l'on demande le contraire."""
     pages = []
-    monkeypatch.setattr(main, "preparer_service", lambda: None)
-    monkeypatch.setattr(main, "creer_serveur", lambda service, port: FauxServeur())
+    monkeypatch.setattr(main, "preparer_service", lambda: (None, {}))
+    monkeypatch.setattr(main, "creer_serveur", lambda service, carte, port: FauxServeur())
     monkeypatch.setattr(main.webbrowser, "open", pages.append)
     assert main.main(options) == 0
     assert pages == ["http://127.0.0.1:8000"] * ouvertures
     assert "À bientôt" in capsys.readouterr().out
+
+
+def test_fabrique_le_site_en_ligne(monkeypatch, tmp_path):
+    """Avec --fabriquer-site, on écrit le site sans lancer de serveur."""
+    appels = []
+    monkeypatch.setattr(main, "preparer_service", lambda: ("service", "carte"))
+    monkeypatch.setattr(main, "fabriquer_site", lambda *details: appels.append(details))
+    assert main.main(["--fabriquer-site", str(tmp_path)]) == 0
+    assert appels == [("service", "carte", tmp_path)]
 
 
 def test_explique_une_panne_internet(monkeypatch, capsys):

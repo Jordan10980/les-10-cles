@@ -13,3 +13,6 @@ __pycache__/
 
 # Système
 .DS_Store
+
+# Site en ligne, fabriqué par le programme
+site-en-ligne/

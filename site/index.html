@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="fr">
+<!-- « serveur » : Python tourne sur l'ordinateur. « navigateur » : Python tourne dans la page. -->
+<html lang="fr" data-python="serveur">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data:; object-src 'none'; base-uri 'none'"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://unpkg.com https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://unpkg.com; img-src 'self' data:; object-src 'none'; base-uri 'none'"
     />
     <title>Les 10 clés : où acheter avec mon budget ?</title>
     <meta

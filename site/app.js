@@ -1,6 +1,13 @@
 // La page : elle envoie la demande à Python, puis dessine la réponse.
-// Tous les calculs sont faits en Python (ou_acheter/budget.py).
+// Tous les calculs sont faits en Python (ou_acheter/budget.py) : sur l'ordinateur
+// avec « python main.py », ou dans le navigateur pour le site en ligne.
 "use strict";
+
+const PYODIDE = {
+  adresse: "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",
+  empreinte: "sha256-1OHg8GwpFi6t8MPzI8dGiEJCslfR+qlHYEQqSskp6aE=",
+};
+const FICHIERS_PYTHON = ["__init__.py", "config.py", "budget.py", "service.py"];
 
 const CLES_MIN_LISTE = 5;
 const COMMUNES_PAR_PAGE = 8;
@@ -39,6 +46,7 @@ let codes = new Map(); // nom affiché -> code de la commune
 let resultats = new Map(); // code -> résultat de la commune
 let selection = null; // code de la commune choisie
 let nombreAffiche = COMMUNES_PAR_PAGE;
+let servicePython = null; // seulement pour le site en ligne
 let numeroRecherche = 0;
 let carte = null;
 let contours = null;
@@ -51,10 +59,51 @@ function creer(balise, texte = "", nomClasse = "") {
   return nouveau;
 }
 
-async function demander(adresse) {
+async function telecharger(adresse) {
   const reponse = await fetch(adresse);
-  const contenu = await reponse.json();
-  if (!reponse.ok) throw new Error(contenu.erreur);
+  if (!reponse.ok) throw new Error(`Fichier introuvable : ${adresse}`);
+  return reponse.text();
+}
+
+/** Installe Python dans la page, avec le même code que sur l'ordinateur. */
+async function demarrerPython() {
+  const script = creer("script");
+  script.src = `${PYODIDE.adresse}pyodide.js`;
+  script.integrity = PYODIDE.empreinte;
+  script.crossOrigin = "anonymous";
+  const pret = new Promise((reussite, echec) => {
+    script.onload = reussite;
+    script.onerror = echec;
+  });
+  document.head.append(script);
+
+  const [donnees, codesPython] = await Promise.all([
+    telecharger("donnees/service.json"),
+    Promise.all(FICHIERS_PYTHON.map((nom) => telecharger(`ou_acheter/${nom}`))),
+    pret,
+  ]);
+  const python = await loadPyodide({ indexURL: PYODIDE.adresse });
+  python.FS.mkdir("ou_acheter");
+  FICHIERS_PYTHON.forEach((nom, i) => python.FS.writeFile(`ou_acheter/${nom}`, codesPython[i]));
+  servicePython = python.pyimport("ou_acheter.service").importer(donnees);
+}
+
+/** Pose une question à Python, dans la page ou sur l'ordinateur. */
+async function demander(adresse) {
+  let reussite;
+  let texte;
+  if (servicePython) {
+    const reponse = servicePython.repondre(`/${adresse}`);
+    reussite = reponse.get(0) === 200;
+    texte = reponse.get(1);
+    reponse.destroy();
+  } else {
+    const reponse = await fetch(adresse);
+    reussite = reponse.ok;
+    texte = await reponse.text();
+  }
+  const contenu = JSON.parse(texte);
+  if (!reussite) throw new Error(contenu.erreur);
   return contenu;
 }
 
@@ -170,7 +219,7 @@ async function dessinerCarte() {
     element("carte").textContent = "La carte a besoin d'internet. La liste fonctionne quand même.";
     return;
   }
-  const donnees = await demander("api/carte");
+  const donnees = JSON.parse(await telecharger("donnees/carte.json"));
   carte = L.map("carte", { preferCanvas: true, zoomSnap: 0.25, minZoom: 7 });
   carte.attributionControl.setPrefix(false);
   contours = L.geoJSON(donnees, {
@@ -233,6 +282,10 @@ async function chercher() {
 }
 
 async function demarrer() {
+  if (document.documentElement.dataset.python === "navigateur") {
+    afficherMessage("Préparation des ventes… quelques secondes la première fois.");
+    await demarrerPython();
+  }
   const accueil = await demander("api/accueil");
   codes = new Map(accueil.communes.map(({ nom, code }) => [nom, code]));
   element("communes").replaceChildren(
@@ -278,4 +331,4 @@ async function demarrer() {
   });
 }
 
-demarrer().catch(() => afficherMessage("Le site n'a pas pu démarrer. Relancez le programme.", true));
+demarrer().catch(() => afficherMessage("Le site n'a pas pu démarrer. Vérifiez votre connexion, puis rechargez la page.", true));
