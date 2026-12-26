@@ -1,0 +1,25 @@
+"""Tous les réglages du projet, au même endroit."""
+
+from pathlib import Path
+
+# Chemin relatif au projet : il fonctionne sur n'importe quel ordinateur.
+DOSSIER_DONNEES = Path(__file__).resolve().parent.parent / "donnees"
+
+ANNEE = 2024
+DEPARTEMENTS = ("75", "77", "78", "91", "92", "93", "94", "95")
+URL_VENTES = (
+    "https://files.data.gouv.fr/geo-dvf/latest/csv/{annee}/departements/{departement}.csv.gz"
+)
+
+# En dehors de ces limites, ce n'est pas une vente ordinaire
+# (vente à 1 euro en famille, surface mal saisie...).
+SURFACE_MIN = 9  # m²
+PRIX_M2_MIN = 1_000  # euros par m²
+PRIX_M2_MAX = 30_000  # euros par m²
+
+# Avec trop peu de ventes, un prix médian ne veut rien dire.
+VENTES_MIN_CLASSEMENT = 20
+
+# Communes fusionnées depuis 2024 : ancien code -> (nouveau code, nouveau nom).
+# Pierrefitte-sur-Seine a rejoint Saint-Denis le 1er janvier 2025.
+COMMUNES_FUSIONNEES = {"93059": ("93066", "Saint-Denis")}
