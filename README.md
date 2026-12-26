@@ -28,9 +28,11 @@ pip install -r requirements.txt
 ```
 
 <details>
-<summary>💡 Une erreur « externally-managed-environment » ? Cliquez ici</summary>
+<summary>💡 Une erreur à l'installation ou au lancement ? Cliquez ici</summary>
 
-Créez d'abord un espace réservé au projet, puis relancez l'installation.
+Les messages « externally-managed-environment », « command not found » ou « SyntaxError » veulent
+dire que l'ordinateur n'utilise pas le bon Python. Créez un espace réservé au projet, puis relancez
+l'installation : dans cet espace, `python` et `pip` sont toujours les bons.
 
 Sur Mac ou Linux :
 
