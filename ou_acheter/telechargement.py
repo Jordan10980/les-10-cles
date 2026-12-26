@@ -1,4 +1,4 @@
-"""Télécharge les ventes immobilières depuis data.gouv.fr."""
+"""Télécharge les ventes et les contours des communes (sites publics)."""
 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -37,3 +37,8 @@ def telecharger_ventes(annee: int = config.ANNEE) -> list[Path]:
 
     with ThreadPoolExecutor(max_workers=4) as equipe:
         return list(equipe.map(telecharger_departement, config.DEPARTEMENTS))
+
+
+def telecharger_contours() -> Path:
+    """Télécharge les contours des communes d'Île-de-France."""
+    return telecharger_fichier(config.URL_CONTOURS, config.DOSSIER_DONNEES / "contours.geojson")

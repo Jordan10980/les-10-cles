@@ -47,3 +47,10 @@ def test_telecharge_les_huit_departements(monkeypatch, tmp_path):
     monkeypatch.setattr(requests, "get", lambda url, timeout: FausseReponse())
     noms = [fichier.name for fichier in telechargement.telecharger_ventes(2024)]
     assert noms == [f"ventes_2024_{code}.csv.gz" for code in config.DEPARTEMENTS]
+
+
+def test_telecharge_les_contours(monkeypatch, tmp_path):
+    """Les contours sont rangés avec les ventes."""
+    monkeypatch.setattr(config, "DOSSIER_DONNEES", tmp_path)
+    monkeypatch.setattr(requests, "get", lambda url, timeout: FausseReponse())
+    assert telechargement.telecharger_contours() == tmp_path / "contours.geojson"
