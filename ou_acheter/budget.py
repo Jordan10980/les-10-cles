@@ -5,7 +5,7 @@ sur 10 logements comparables vendus dans la commune, 7 étaient dans le budget.
 """
 
 from dataclasses import dataclass
-from math import asin, cos, radians, sin, sqrt
+from math import asin, ceil, cos, radians, sin, sqrt
 from statistics import median
 
 from ou_acheter import config
@@ -60,6 +60,15 @@ def compter_cles(dans_budget: int, total: int) -> int:
     return min(9, max(1, round(10 * dans_budget / total)))
 
 
+def budget_conseille(prix: list[float]) -> int:
+    """Calcule le budget total, frais compris, qui donne assez de clés dans la commune."""
+    total = len(prix)
+    necessaires = next(n for n in range(1, total + 1) if compter_cles(n, total) >= config.CLES_MIN)
+    prix_a_payer = sorted(prix)[necessaires - 1]
+    # Arrondi au millier d'euros supérieur : le conseil doit toujours suffire.
+    return ceil(prix_a_payer * (1 + config.TAUX_FRAIS_NOTAIRE) / 1_000) * 1_000
+
+
 def distance_km(depart: Commune, arrivee: Commune) -> float:
     """Mesure la distance à vol d'oiseau (formule de haversine)."""
     rayon_terre = 6371
@@ -83,7 +92,13 @@ def noter_commune(recherche: Recherche, ventes: list[tuple[float, float]]) -> di
         if plus_petit <= surface <= plus_grand
     ]
     if len(prix) < config.VENTES_MIN_CLES:
-        return {"cles": None, "dans_budget": None, "ventes": len(prix), "prix_median": None}
+        return {
+            "cles": None,
+            "dans_budget": None,
+            "ventes": len(prix),
+            "prix_median": None,
+            "budget_conseille": None,
+        }
 
     dans_budget = sum(p <= recherche.prix_max for p in prix)
     return {
@@ -91,6 +106,7 @@ def noter_commune(recherche: Recherche, ventes: list[tuple[float, float]]) -> di
         "dans_budget": dans_budget,
         "ventes": len(prix),
         "prix_median": round(median(prix)),
+        "budget_conseille": budget_conseille(prix),
     }
 
 

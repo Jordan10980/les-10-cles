@@ -7,7 +7,7 @@ const PYODIDE = {
   adresse: "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",
   empreinte: "sha256-1OHg8GwpFi6t8MPzI8dGiEJCslfR+qlHYEQqSskp6aE=",
 };
-const FICHIERS_PYTHON = ["__init__.py", "config.py", "budget.py", "service.py"];
+const FICHIERS_PYTHON = ["__init__.py", "config.py", "budget.py", "conseils.py", "service.py"];
 
 const CLES_MIN_LISTE = 5;
 const COMMUNES_PAR_PAGE = 8;
@@ -149,6 +149,42 @@ function dessinerListe() {
   );
 }
 
+/** Résume le changement proposé : « Avec 5 m² de moins ». */
+function nommerConseil({ champ, valeur }) {
+  if (champ === "type") return valeur === "Maison" ? "Avec une maison" : "Avec un appartement";
+  const ecart = Math.abs(valeur - Number(element(champ).value));
+  return champ === "surface"
+    ? `Avec ${ecart.toLocaleString("fr-FR")} m² de moins`
+    : `Avec ${euros(ecart)} de plus`;
+}
+
+function dessinerConseils(conseils) {
+  element("conseils").hidden = conseils.length === 0;
+  element("liste-conseils").replaceChildren(
+    ...conseils.map((conseil) => {
+      const { communes_en_plus: gain, exemple, distance_km: distance } = conseil;
+      const bouton = creer("button");
+      bouton.type = "button";
+      bouton.append(
+        creer("strong", nommerConseil(conseil)),
+        creer(
+          "span",
+          `${gain} commune${gain > 1 ? "s" : ""} de plus. ` +
+            `La plus proche : ${exemple}, à ${distance.toLocaleString("fr-FR")} km.`,
+        ),
+      );
+      bouton.addEventListener("click", async () => {
+        element(conseil.champ).value = conseil.valeur;
+        await chercher();
+        element("message").focus(); // le bouton a disparu : on repart du résultat
+      });
+      const ligne = creer("li");
+      ligne.append(bouton);
+      return ligne;
+    }),
+  );
+}
+
 function dessinerFiche() {
   const commune = resultats.get(selection);
   element("fiche").hidden = !commune;
@@ -165,6 +201,16 @@ function dessinerFiche() {
       creer("p", `${commune.dans_budget} logements sur ${commune.ventes} étaient dans votre budget.`),
       creer("p", `Prix du milieu pour votre surface : ${euros(commune.prix_median)}, hors frais de notaire.`),
     );
+    const manque = commune.budget_conseille - Number(element("budget").value);
+    if (commune.cles < CLES_MIN_LISTE && manque > 0) {
+      contenu.push(
+        creer(
+          "p",
+          `💡 Pour ${CLES_MIN_LISTE} clés ici : ${euros(commune.budget_conseille)} de budget total, ` +
+            `soit ${euros(manque)} de plus.`,
+        ),
+      );
+    }
   }
   element("fiche").replaceChildren(...contenu);
 }
@@ -270,12 +316,14 @@ async function chercher() {
       `il reste ${euros(reponse.prix_max)} pour le logement.`;
     element("resultats").hidden = false;
     dessinerListe();
+    dessinerConseils(reponse.conseils);
     dessinerFiche();
     colorierCarte();
   } catch (erreur) {
     if (numero !== numeroRecherche) return;
     // On cache les anciens résultats : ils ne répondent plus à la demande.
     element("resultats").hidden = true;
+    element("conseils").hidden = true;
     element("frais").textContent = "";
     afficherMessage(erreur.message, true);
   }

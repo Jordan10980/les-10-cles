@@ -35,6 +35,12 @@ TAUX_FRAIS_NOTAIRE = 0.08  # environ 8 % du prix dans l'ancien
 ECART_SURFACE = 0.25  # un logement comparable : 25 % plus petit ou plus grand, au maximum
 VENTES_MIN_CLES = 10  # il faut au moins 10 ventes pour dire « x sur 10 »
 
+# Les conseils
+CLES_MIN = 5  # une commune est « à portée » à partir de 5 clés sur 10
+CONSEILS_SURFACE = (5, 10, 15)  # m² en moins, du plus petit effort au plus grand
+CONSEILS_BUDGET = (0.05, 0.10, 0.20)  # part du budget en plus
+ARRONDI_BUDGET = 5_000  # euros
+
 # Le site, visible seulement depuis cet ordinateur
 ADRESSE = "127.0.0.1"
 PORT = 8000

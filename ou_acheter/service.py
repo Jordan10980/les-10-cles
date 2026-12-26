@@ -10,6 +10,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from ou_acheter import config
 from ou_acheter.budget import Commune, Recherche, VentesParCommune, chercher
+from ou_acheter.conseils import conseiller
 
 
 class Service:
@@ -56,10 +57,13 @@ class Service:
             raise ValueError("Indiquez un budget et une surface en chiffres.") from None
 
         recherche = Recherche(budget, surface, demande.get("type", ""))
+        depart = demande.get("depart", "")
+        resultats = chercher(recherche, self.ventes, self.communes, depart)
         return {
             "prix_max": round(recherche.prix_max),
             "frais": round(recherche.budget - recherche.prix_max),
-            "communes": chercher(recherche, self.ventes, self.communes, demande.get("depart", "")),
+            "communes": resultats,
+            "conseils": conseiller(recherche, resultats, self.ventes, self.communes, depart),
         }
 
     def exporter(self) -> str:

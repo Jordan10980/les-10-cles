@@ -34,7 +34,23 @@ def test_compter_cles(dans_budget, total, cles):
 def test_noter_une_commune():
     """7 logements à 4 000 €/m² sont possibles, 3 à 6 000 €/m² ne le sont pas."""
     note = noter_commune(RECHERCHE, [(60, 4_000)] * 7 + [(60, 6_000)] * 3)
-    assert note == {"cles": 7, "dans_budget": 7, "ventes": 10, "prix_median": 240_000}
+    assert note == {
+        "cles": 7,
+        "dans_budget": 7,
+        "ventes": 10,
+        "prix_median": 240_000,
+        "budget_conseille": 260_000,
+    }
+
+
+def test_le_budget_conseille_suffit_tout_juste():
+    """Avec ce budget on obtient 5 clés, et avec un peu moins on ne les a plus."""
+    ventes = [(60, 4_000 + 100 * i) for i in range(11)]
+    budget = noter_commune(RECHERCHE, ventes)["budget_conseille"]
+    assez = Recherche(budget, 60, "Appartement")
+    trop_peu = Recherche(budget - 1_001, 60, "Appartement")
+    assert noter_commune(assez, ventes)["cles"] == 5
+    assert noter_commune(trop_peu, ventes)["cles"] == 4
 
 
 def test_seules_les_surfaces_proches_comptent():

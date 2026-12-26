@@ -62,6 +62,12 @@ def test_ne_remplace_pas_un_dossier_existant(service, tmp_path):
         fabriquer_site(service, {}, tmp_path)
 
 
+def test_la_page_utilise_le_meme_seuil_de_cles():
+    """Python et la page doivent être d'accord sur « à portée »."""
+    script = (config.DOSSIER_SITE / "app.js").read_text(encoding="utf-8")
+    assert f"const CLES_MIN_LISTE = {config.CLES_MIN};" in script
+
+
 def test_la_page_charge_les_memes_fichiers_python():
     """La liste de app.js doit rester identique à celle de Python."""
     script = (config.DOSSIER_SITE / "app.js").read_text(encoding="utf-8")

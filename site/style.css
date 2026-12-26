@@ -94,6 +94,42 @@ select {
   color: #b3261e;
 }
 
+/* Les conseils */
+#conseils {
+  margin-bottom: 1.25rem;
+}
+
+#liste-conseils {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.75rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#liste-conseils button {
+  width: 100%;
+  height: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--carte);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+#liste-conseils button:hover {
+  background: #e6effa;
+}
+
+#liste-conseils strong {
+  display: block;
+  color: var(--accent);
+}
+
 /* La carte et la liste */
 #resultats {
   display: grid;

@@ -12,7 +12,7 @@ from ou_acheter import config
 from ou_acheter.service import Service
 
 # Les seuls fichiers Python dont le navigateur a besoin (la même liste est dans app.js).
-FICHIERS_PYTHON = ("__init__.py", "config.py", "budget.py", "service.py")
+FICHIERS_PYTHON = ("__init__.py", "config.py", "budget.py", "conseils.py", "service.py")
 
 
 def fabriquer_site(service: Service, carte: dict, destination: Path) -> None:
