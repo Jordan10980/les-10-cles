@@ -100,8 +100,6 @@ def nettoyer_ventes(brut: pd.DataFrame) -> pd.DataFrame:
             "commune": logements["nom_commune"],
             "type": logements["type_local"],
             "surface": logements["surface_reelle_bati"],
-            "pieces": logements["nombre_pieces_principales"],
-            "prix": logements["valeur_fonciere"],
             "prix_m2": logements["prix_m2"],
         }
     ).reset_index(drop=True)
