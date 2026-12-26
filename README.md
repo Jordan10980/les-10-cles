@@ -18,9 +18,12 @@ Vous indiquez aussi près de quelle commune vous voulez vivre : les plus proches
 
 ## Installation
 
-Il faut [Python](https://www.python.org/downloads/) 3.10 ou plus récent.
+Il faut [Python](https://www.python.org/downloads/) 3.10 ou plus récent, et
+[Git](https://git-scm.com/downloads).
 
 ```bash
+git clone https://github.com/Jordan10980/les-10-cles.git
+cd les-10-cles
 pip install -r requirements.txt
 ```
 
