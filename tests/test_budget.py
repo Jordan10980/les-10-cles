@@ -53,6 +53,15 @@ def test_le_budget_conseille_suffit_tout_juste():
     assert noter_commune(trop_peu, ventes)["cles"] == 4
 
 
+@pytest.mark.parametrize("prix", [125_000, 250_000, 500_000])
+def test_le_budget_conseille_suffit_malgre_les_decimales(prix):
+    """37 x (250 000 / 37) donne 250 000,00000001 : ce n'est pas « trop cher »."""
+    ventes = [(37, prix / 37)] * 10
+    budget = noter_commune(Recherche(100_000, 37, "Maison"), ventes)["budget_conseille"]
+    assert budget == prix * 1.08
+    assert noter_commune(Recherche(budget, 37, "Maison"), ventes)["cles"] == 10
+
+
 def test_seules_les_surfaces_proches_comptent():
     """Pour 60 m², on compare de 45 à 75 m²."""
     ventes = [(45, 4_000)] * 5 + [(75, 4_000)] * 5 + [(44, 4_000), (76, 4_000)]

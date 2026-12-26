@@ -49,7 +49,7 @@ class Recherche:
     @property
     def prix_max(self) -> float:
         """Le prix du logement le plus cher possible, une fois les frais retirés."""
-        return self.budget / (1 + config.TAUX_FRAIS_NOTAIRE)
+        return round(self.budget / (1 + config.TAUX_FRAIS_NOTAIRE), 2)
 
 
 def compter_cles(dans_budget: int, total: int) -> int:
@@ -71,7 +71,7 @@ def budget_conseille(prix: list[float]) -> int:
     necessaires = next(n for n in range(1, total + 1) if compter_cles(n, total) >= config.CLES_MIN)
     prix_a_payer = sorted(prix)[necessaires - 1]
     # Arrondi au millier d'euros supérieur : le conseil doit toujours suffire.
-    return ceil(prix_a_payer * (1 + config.TAUX_FRAIS_NOTAIRE) / 1_000) * 1_000
+    return ceil(round(prix_a_payer * (1 + config.TAUX_FRAIS_NOTAIRE), 2) / 1_000) * 1_000
 
 
 def distance_km(depart: Commune, arrivee: Commune) -> float:
@@ -94,9 +94,11 @@ def garder_comparables(ventes: list[tuple[float, float]], surface: float) -> lis
 def noter_commune(recherche: Recherche, ventes: list[tuple[float, float]]) -> dict:
     """Compte les clés d'une commune à partir de ses ventes."""
     # Chaque logement comparable est ramené à la surface voulue : un 55 m² à
-    # 4 000 €/m² nous dit qu'un 60 m² aurait coûté environ 240 000 €.
+    # 4 000 €/m² nous dit qu'un 60 m² aurait coûté environ 240 000 €. On arrondit au
+    # centime : sinon 250 000,00000001 € dépasserait un budget de 250 000 €.
     prix = [
-        prix_m2 * recherche.surface for prix_m2 in garder_comparables(ventes, recherche.surface)
+        round(prix_m2 * recherche.surface, 2)
+        for prix_m2 in garder_comparables(ventes, recherche.surface)
     ]
     if len(prix) < config.VENTES_MIN_CLES:
         return {
