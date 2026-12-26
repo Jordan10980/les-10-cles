@@ -80,7 +80,11 @@ def main(arguments: list[str] | None = None) -> int:
         return 0
 
     if choix.fabriquer_site:
-        fabriquer_site(service, carte, choix.fabriquer_site)
+        try:
+            fabriquer_site(service, carte, choix.fabriquer_site)
+        except FileExistsError as erreur:
+            print(f"\n{erreur} Choisissez un autre dossier.")
+            return 1
         print(f"\nLe site en ligne est prêt dans le dossier « {choix.fabriquer_site} ».")
         return 0
 

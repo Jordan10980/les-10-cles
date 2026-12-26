@@ -79,6 +79,12 @@ def test_les_autres_fichiers_du_projet_sont_inaccessibles(site):
     assert lire(f"{site}/%2e%2e/main.py").status_code == 404
 
 
+def test_un_port_impossible_n_empeche_pas_de_demarrer(service):
+    """99999 n'existe pas : on prend un port libre."""
+    with creer_serveur(service, CARTE, 99_999) as serveur:
+        assert serveur.server_port != 99_999
+
+
 def test_un_port_deja_pris_n_empeche_pas_de_demarrer(service):
     """Le programme choisit alors un autre port tout seul."""
     with creer_serveur(service, CARTE, 0) as premier:

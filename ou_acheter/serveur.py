@@ -50,5 +50,5 @@ def creer_serveur(service: Service, carte: dict, port: int = config.PORT) -> Thr
     gestionnaire = partial(Gestionnaire, service=service, carte=json.dumps(carte))
     try:
         return ThreadingHTTPServer((config.ADRESSE, port), gestionnaire)
-    except OSError:
+    except (OSError, OverflowError):  # port déjà pris, ou numéro impossible
         return ThreadingHTTPServer((config.ADRESSE, 0), gestionnaire)

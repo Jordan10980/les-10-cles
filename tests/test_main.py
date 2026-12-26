@@ -71,6 +71,14 @@ def test_fabrique_le_site_en_ligne(monkeypatch, tmp_path):
     assert appels == [("service", "carte", tmp_path)]
 
 
+def test_explique_un_dossier_deja_rempli(monkeypatch, tmp_path, capsys):
+    """Un message clair remplace une erreur technique, et rien n'est écrasé."""
+    (tmp_path / "important.txt").touch()
+    monkeypatch.setattr(main, "preparer_service", lambda: (None, {}))
+    assert main.main(["--fabriquer-site", str(tmp_path)]) == 1
+    assert "n'est pas vide" in capsys.readouterr().out
+
+
 def test_affiche_l_evaluation(monkeypatch, capsys):
     """Avec --evaluer, on affiche le résultat de l'examen sans lancer de serveur."""
     service = Service(
