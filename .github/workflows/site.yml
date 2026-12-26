@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+# Si deux envois se suivent, on publie dans l'ordre, un à la fois.
+concurrency:
+  group: site-${{ github.ref }}
+
 jobs:
   verifier:
     runs-on: ubuntu-latest
