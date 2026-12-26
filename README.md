@@ -4,7 +4,8 @@
 
 [![Vérifier et publier](https://github.com/Jordan10980/les-10-cles/actions/workflows/site.yml/badge.svg)](https://github.com/Jordan10980/les-10-cles/actions/workflows/site.yml)
 
-> 🚧 Projet construit étape par étape. **Étape 2 sur 5 terminée** : le service, sa carte et le site en ligne.
+> ✅ Top 10, carte, conseils et site en ligne.
+> 🚧 À venir : estimer le prix d'un bien et comparer 2023 à 2024.
 
 ## Objectif
 
@@ -17,6 +18,10 @@ Vous donnez votre budget, votre surface et le type de bien. Chaque commune reço
 > le budget (300 000 € pour un appartement de 60 m²).
 
 Vous indiquez aussi près de quelle commune vous voulez vivre : les plus proches s'affichent d'abord.
+
+Et si le choix est trop petit, le site dit **quoi changer** : par exemple, « avec 5 m² de moins,
+6 communes de plus ». Un clic applique le conseil. En touchant une commune trop chère, vous voyez
+aussi le budget qu'il faudrait.
 
 ![La carte des communes et la liste des plus proches](docs/ordinateur.jpg)
 
@@ -76,6 +81,7 @@ Aucune clé d'API n'est nécessaire. La carte a besoin d'internet, la liste fonc
 | `ou_acheter/ventes.py` | Nettoie les ventes : une ligne = un logement vendu |
 | `ou_acheter/classement.py` | Classe les communes par prix |
 | `ou_acheter/budget.py` | **Le cœur du service :** calcule les 10 clés |
+| `ou_acheter/conseils.py` | Cherche le plus petit changement utile |
 | `ou_acheter/contours.py` | Prépare la carte |
 | `ou_acheter/service.py` | Répond aux questions de la page |
 | `ou_acheter/serveur.py` | Fait tourner le site sur l'ordinateur |
@@ -126,6 +132,7 @@ le m² en moyenne.
 | Ramener chaque prix à la surface voulue | Un 55 m² et un 65 m² deviennent comparables à un 60 m² |
 | Se taire sous 10 ventes comparables | « 7 sur 10 » n'aurait pas de sens avec 3 ventes |
 | Réserver 0 clé à « aucune vente » et 10 à « toutes » | L'arrondi ne doit pas cacher une vente possible |
+| Conseiller le plus petit effort : 5, 10 puis 15 m², ou 5, 10 puis 20 % de budget | Un conseil doit rester réaliste |
 
 **Sécurité :** avec `python main.py`, le site n'est visible que depuis votre ordinateur. Chaque demande
 est vérifiée, et le navigateur refuse la carte (Leaflet) ou le lanceur de Python (Pyodide) si leur
@@ -137,6 +144,7 @@ fichier a été modifié. Le site en ligne ne contient aucune adresse de logemen
 - le prix des logements neufs vendus sur plan, qui sont écartés ;
 - les prix d'aujourd'hui : les ventes datent de 2024 ;
 - les communes rurales, souvent en blanc sur la carte : il y a trop peu de ventes ;
+- votre capacité d'emprunt : « 15 000 € de plus » est un calcul, pas un conseil financier ;
 - le temps de trajet : les distances sont à vol d'oiseau.
 
 **Sources :** [ventes 2024 (DVF géolocalisées)](https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/)
