@@ -1,0 +1,73 @@
+"""Vérifie le site, avec de vraies demandes envoyées à un vrai serveur."""
+
+from threading import Thread
+
+import pytest
+import requests
+
+from ou_acheter.budget import Commune
+from ou_acheter.serveur import Service, creer_serveur
+
+DEMANDE = {"budget": 324_000, "surface": 60, "type": "Appartement", "depart": "77284"}
+
+
+@pytest.fixture(scope="module")
+def service():
+    """Un service avec une seule commune et dix ventes."""
+    communes = {"77284": Commune("77284", "Meaux (77)", 48.96, 2.89)}
+    ventes = {("Appartement", "77284"): [(60, 3_000)] * 10}
+    return Service(ventes, communes, {"type": "FeatureCollection", "features": []}, [])
+
+
+@pytest.fixture(scope="module")
+def site(service):
+    """Lance le site sur un port libre pendant les tests."""
+    with creer_serveur(service, port=0) as serveur:
+        Thread(target=serveur.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+        yield f"http://127.0.0.1:{serveur.server_port}"
+        serveur.shutdown()
+
+
+def lire(adresse, **demande):
+    """Envoie une demande au site."""
+    return requests.get(adresse, params=demande, timeout=5)
+
+
+def test_la_page_s_affiche(site):
+    """L'adresse principale montre la page, avec ses protections."""
+    reponse = lire(site)
+    assert "Les 10 clés" in reponse.content.decode()
+    assert reponse.headers["X-Content-Type-Options"] == "nosniff"
+
+
+def test_une_recherche(site):
+    """Une bonne demande renvoie les clés de chaque commune."""
+    reponse = lire(f"{site}/api/recherche", **DEMANDE).json()
+    assert (reponse["prix_max"], reponse["frais"]) == (300_000, 24_000)
+    assert reponse["communes"][0]["cles"] == 10
+
+
+@pytest.mark.parametrize("erreur", [{"budget": "abc"}, {"surface": ""}, {"depart": "?"}])
+def test_une_mauvaise_demande_est_expliquee(site, erreur):
+    """L'utilisateur reçoit un message, pas une panne."""
+    reponse = lire(f"{site}/api/recherche", **DEMANDE | erreur)
+    assert reponse.status_code == 400
+    assert reponse.json()["erreur"]
+
+
+def test_accueil_carte_et_adresse_inconnue(site):
+    """Les autres adresses répondent comme prévu."""
+    assert lire(f"{site}/api/accueil").json()["communes"][0]["nom"] == "Meaux (77)"
+    assert lire(f"{site}/api/carte").json()["features"] == []
+    assert lire(f"{site}/api/inconnue").status_code == 404
+
+
+def test_les_autres_fichiers_du_projet_sont_inaccessibles(site):
+    """On ne peut pas remonter hors du dossier « site »."""
+    assert lire(f"{site}/%2e%2e/main.py").status_code == 404
+
+
+def test_un_port_deja_pris_n_empeche_pas_de_demarrer(service):
+    """Le programme choisit alors un autre port tout seul."""
+    with creer_serveur(service, 0) as premier, creer_serveur(service, premier.server_port) as autre:
+        assert autre.server_port != premier.server_port
