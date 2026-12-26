@@ -1,0 +1,51 @@
+# À chaque envoi sur GitHub : on vérifie le code, puis on publie le site.
+name: Vérifier et publier
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Par défaut, le robot peut seulement lire le projet.
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest --cov=ou_acheter --cov=main
+
+  publier:
+    needs: verifier # on ne publie jamais un code qui ne marche pas
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publication.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python main.py --fabriquer-site site-en-ligne
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site-en-ligne
+      - uses: actions/deploy-pages@v5
+        id: publication
