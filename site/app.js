@@ -1,5 +1,5 @@
 // La page : elle envoie la demande à Python, puis dessine la réponse.
-// Tous les calculs sont faits en Python (ou_acheter/budget.py) : sur l'ordinateur
+// Tous les calculs sont faits en Python (dossier ou_acheter) : sur l'ordinateur
 // avec « python main.py », ou dans le navigateur pour le site en ligne.
 "use strict";
 
@@ -115,7 +115,7 @@ function afficherMessage(texte, erreur = false) {
 function dessinerCles(nombre) {
   const cles = creer("span", "", "cles");
   cles.setAttribute("role", "img");
-  cles.setAttribute("aria-label", `${nombre} clés sur 10`);
+  cles.setAttribute("aria-label", `${nombre} clé${nombre > 1 ? "s" : ""} sur 10`);
   for (let i = 0; i < 10; i += 1) {
     cles.append(creer("span", "🔑", i < nombre ? "" : "manquante"));
   }
@@ -297,6 +297,10 @@ function dessinerEstimation(estimation, commune) {
 }
 
 async function estimer() {
+  if (codes.size === 0) {
+    element("resultat-estimation").textContent = "Les ventes se chargent, réessayez dans un instant.";
+    return;
+  }
   const commune = element("bien-commune").value;
   const demande = new URLSearchParams({
     commune: codes.get(commune) ?? "",
@@ -376,7 +380,9 @@ async function dessinerCarte() {
     element("carte").textContent = "La carte a besoin d'internet. La liste fonctionne quand même.";
     return;
   }
+  element("carte").textContent = "Chargement de la carte…";
   const donnees = JSON.parse(await telecharger("donnees/carte.json"));
+  element("carte").textContent = "";
   carte = L.map("carte", { preferCanvas: true, zoomSnap: 0.25, minZoom: 7 });
   carte.attributionControl.setPrefix(false);
   contours = L.geoJSON(donnees, {
@@ -396,7 +402,7 @@ async function dessinerCarte() {
 }
 
 function dessinerLegende() {
-  const niveaux = [INCONNU, ...COULEURS.toReversed()];
+  const niveaux = [INCONNU, ...[...COULEURS].reverse()];
   element("legende").replaceChildren(
     ...niveaux.map((niveau) => {
       const ligne = creer("li");
@@ -409,6 +415,7 @@ function dessinerLegende() {
 }
 
 async function chercher() {
+  if (codes.size === 0) return; // les données arrivent : la recherche partira juste après
   numeroRecherche += 1;
   const numero = numeroRecherche;
   const demande = new URLSearchParams({
@@ -468,8 +475,14 @@ async function demarrer() {
   dessinerEvolutionRegion(accueil.evolution_region);
   dessinerLegende();
   await chercher();
-  await dessinerCarte();
+  // Une carte en panne ne doit pas bloquer le reste du site.
+  dessinerCarte().catch(() => {
+    element("carte").textContent = "La carte n'a pas pu se charger. La liste fonctionne quand même.";
+  });
+}
 
+/** Réagit aux saisies. Appelé tout de suite, même si les données chargent encore. */
+function ecouterUtilisateur() {
   let minuteur;
   element("formulaire").addEventListener("input", (evenement) => {
     clearTimeout(minuteur);
@@ -499,4 +512,5 @@ async function demarrer() {
   });
 }
 
+ecouterUtilisateur();
 demarrer().catch(() => afficherMessage("Le site n'a pas pu démarrer. Vérifiez votre connexion, puis rechargez la page.", true));
