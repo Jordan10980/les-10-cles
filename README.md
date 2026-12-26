@@ -1,6 +1,10 @@
 # 🔑 Les 10 clés : où acheter avec mon budget en Île-de-France ?
 
-> 🚧 Projet construit étape par étape. **Étape 2 sur 5 terminée** : le service et sa carte.
+### 👉 [Essayer le site, sans rien installer](https://jordan10980.github.io/les-10-cles/)
+
+[![Vérifier et publier](https://github.com/Jordan10980/les-10-cles/actions/workflows/site.yml/badge.svg)](https://github.com/Jordan10980/les-10-cles/actions/workflows/site.yml)
+
+> 🚧 Projet construit étape par étape. **Étape 2 sur 5 terminée** : le service, sa carte et le site en ligne.
 
 ## Objectif
 
@@ -73,9 +77,17 @@ Aucune clé d'API n'est nécessaire. La carte a besoin d'internet, la liste fonc
 | `ou_acheter/classement.py` | Classe les communes par prix |
 | `ou_acheter/budget.py` | **Le cœur du service :** calcule les 10 clés |
 | `ou_acheter/contours.py` | Prépare la carte |
-| `ou_acheter/serveur.py` | Relie la page web aux calculs en Python |
+| `ou_acheter/service.py` | Répond aux questions de la page |
+| `ou_acheter/serveur.py` | Fait tourner le site sur l'ordinateur |
+| `ou_acheter/en_ligne.py` | Fabrique la version en ligne du site |
 | `site/` | La page : elle affiche, mais ne calcule rien |
 | `tests/` | Vérifie que chaque règle fonctionne |
+| `.github/workflows/site.yml` | À chaque envoi : vérifie le code, puis publie le site |
+
+**Un seul calcul, deux endroits.** Avec `python main.py`, Python tourne sur l'ordinateur. Sur le site
+en ligne, le même code Python tourne dans le navigateur, grâce à
+[Pyodide](https://pyodide.org). Rien n'est réécrit en JavaScript, et le budget saisi ne quitte jamais
+l'appareil du visiteur.
 
 ## Tests
 
@@ -115,8 +127,9 @@ le m² en moyenne.
 | Se taire sous 10 ventes comparables | « 7 sur 10 » n'aurait pas de sens avec 3 ventes |
 | Réserver 0 clé à « aucune vente » et 10 à « toutes » | L'arrondi ne doit pas cacher une vente possible |
 
-**Sécurité :** le site n'est visible que depuis votre ordinateur, chaque demande est vérifiée, et le
-navigateur refuse la bibliothèque de carte (Leaflet) si elle a été modifiée.
+**Sécurité :** avec `python main.py`, le site n'est visible que depuis votre ordinateur. Chaque demande
+est vérifiée, et le navigateur refuse la carte (Leaflet) ou le lanceur de Python (Pyodide) si leur
+fichier a été modifié. Le site en ligne ne contient aucune adresse de logement.
 
 **Ce que le programme ne sait pas :**
 
@@ -137,7 +150,8 @@ et [contours des communes](https://geo.api.gouv.fr/decoupage-administratif/commu
 - **Ce qu'il a fallu corriger :** supprimer simplement les lignes en double ne suffisait pas. Deux
   appartements jumeaux auraient été comptés comme un seul, au prix des deux. Un test vérifie ce cas.
   La page annonçait aussi « au moins un logement sur deux » pour 5 clés, alors que 46 % s'arrondit
-  à 5 : la phrase a été changée.
+  à 5 : la phrase a été changée. Enfin, le site en ligne arrondissait les prix au m², ce qui changeait
+  les clés d'une commune. Comparer ses réponses à celles de l'ordinateur a révélé l'erreur.
 
 ## Captures d'écran
 
