@@ -11,8 +11,8 @@ from pathlib import Path
 import pandas as pd
 
 from ou_acheter import config
+from ou_acheter.budget import VentesParCommune
 
-LOGEMENTS = ("Appartement", "Maison")
 LOCAL_COMMERCIAL = "Local industriel. commercial ou assimilé"
 
 # Ce qui permet de reconnaître un logement.
@@ -76,7 +76,7 @@ def garder_logements_vendus_seuls(ventes: pd.DataFrame) -> pd.DataFrame:
     Une cave ou un parking vendu avec le logement ne pose pas de problème. Un
     second logement ou une boutique, si : on ne sait pas comment partager le prix.
     """
-    logements = retirer_lignes_repetees(ventes[ventes["type_local"].isin(LOGEMENTS)])
+    logements = retirer_lignes_repetees(ventes[ventes["type_local"].isin(config.TYPES_LOGEMENT)])
     avec_boutique = ventes.loc[ventes["type_local"] == LOCAL_COMMERCIAL, "id_mutation"]
 
     vendu_seul = ~logements["id_mutation"].duplicated(keep=False)
@@ -115,3 +115,11 @@ def rattacher_communes_fusionnees(ventes: pd.DataFrame) -> pd.DataFrame:
         concernees = ventes["code_commune"] == ancien_code
         ventes.loc[concernees, ["code_commune", "commune"]] = [nouveau_code, nouveau_nom]
     return ventes
+
+
+def ranger_par_commune(ventes: pd.DataFrame) -> VentesParCommune:
+    """Range les ventes par type et par commune, pour chercher très vite."""
+    return {
+        cle: list(zip(groupe["surface"].tolist(), groupe["prix_m2"].tolist(), strict=True))
+        for cle, groupe in ventes.groupby(["type", "code_commune"])
+    }

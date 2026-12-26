@@ -1,0 +1,117 @@
+"""Le cœur du service : combien de clés pour chaque commune ?
+
+Une clé = 1 logement sur 10 que l'on aurait pu acheter. « 7 clés » veut dire :
+sur 10 logements comparables vendus dans la commune, 7 étaient dans le budget.
+"""
+
+from dataclasses import dataclass
+from math import asin, cos, radians, sin, sqrt
+from statistics import median
+
+from ou_acheter import config
+
+# Pour chaque (type de logement, code commune) : la liste des (surface, prix au m²).
+VentesParCommune = dict[tuple[str, str], list[tuple[float, float]]]
+
+
+@dataclass(frozen=True)
+class Commune:
+    """Une commune, ou un arrondissement de Paris, et sa position."""
+
+    code: str
+    nom: str
+    latitude: float
+    longitude: float
+
+
+@dataclass(frozen=True)
+class Recherche:
+    """Ce que cherche l'utilisateur."""
+
+    budget: float  # en euros, frais de notaire compris
+    surface: float  # en m²
+    type_logement: str
+
+    def __post_init__(self) -> None:
+        """Refuse une demande impossible, avec un message compréhensible."""
+        if self.type_logement not in config.TYPES_LOGEMENT:
+            raise ValueError("Choisissez un appartement ou une maison.")
+        if not config.BUDGET_MIN <= self.budget <= config.BUDGET_MAX:
+            raise ValueError("Le budget doit être compris entre 10 000 € et 10 000 000 €.")
+        if not config.SURFACE_MIN <= self.surface <= config.SURFACE_MAX:
+            raise ValueError("La surface doit être comprise entre 9 et 400 m².")
+
+    @property
+    def prix_max(self) -> float:
+        """Le prix du logement le plus cher possible, une fois les frais retirés."""
+        return self.budget / (1 + config.TAUX_FRAIS_NOTAIRE)
+
+
+def compter_cles(dans_budget: int, total: int) -> int:
+    """Transforme « 14 ventes sur 20 » en « 7 clés sur 10 ».
+
+    0 clé veut dire « aucune vente » et 10 clés « toutes les ventes » : on
+    n'arrondit donc jamais jusqu'à ces deux valeurs.
+    """
+    if dans_budget == 0:
+        return 0
+    if dans_budget == total:
+        return 10
+    return min(9, max(1, round(10 * dans_budget / total)))
+
+
+def distance_km(depart: Commune, arrivee: Commune) -> float:
+    """Mesure la distance à vol d'oiseau (formule de haversine)."""
+    rayon_terre = 6371
+    lat1, lat2 = radians(depart.latitude), radians(arrivee.latitude)
+    ecart_lat = lat2 - lat1
+    ecart_lon = radians(arrivee.longitude - depart.longitude)
+    a = sin(ecart_lat / 2) ** 2 + cos(lat1) * cos(lat2) * sin(ecart_lon / 2) ** 2
+    return 2 * rayon_terre * asin(sqrt(a))
+
+
+def noter_commune(recherche: Recherche, ventes: list[tuple[float, float]]) -> dict:
+    """Compte les clés d'une commune à partir de ses ventes."""
+    ecart = config.ECART_SURFACE
+    plus_petit, plus_grand = recherche.surface * (1 - ecart), recherche.surface * (1 + ecart)
+
+    # Chaque logement comparable est ramené à la surface voulue : un 55 m² à
+    # 4 000 €/m² nous dit qu'un 60 m² aurait coûté environ 240 000 €.
+    prix = [
+        prix_m2 * recherche.surface
+        for surface, prix_m2 in ventes
+        if plus_petit <= surface <= plus_grand
+    ]
+    if len(prix) < config.VENTES_MIN_CLES:
+        return {"cles": None, "dans_budget": None, "ventes": len(prix), "prix_median": None}
+
+    dans_budget = sum(p <= recherche.prix_max for p in prix)
+    return {
+        "cles": compter_cles(dans_budget, len(prix)),
+        "dans_budget": dans_budget,
+        "ventes": len(prix),
+        "prix_median": round(median(prix)),
+    }
+
+
+def chercher(
+    recherche: Recherche,
+    ventes: VentesParCommune,
+    communes: dict[str, Commune],
+    code_depart: str,
+) -> list[dict]:
+    """Note toutes les communes, de la plus proche à la plus éloignée du départ."""
+    if code_depart not in communes:
+        raise ValueError("Choisissez une commune dans la liste proposée.")
+
+    depart = communes[code_depart]
+    resultats = [
+        {
+            "code": commune.code,
+            "nom": commune.nom,
+            "distance_km": round(distance_km(depart, commune), 1),
+            **noter_commune(recherche, ventes.get((recherche.type_logement, commune.code), [])),
+        }
+        for commune in communes.values()
+    ]
+    return sorted(resultats, key=lambda resultat: resultat["distance_km"])
