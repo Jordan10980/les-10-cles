@@ -4,8 +4,7 @@
 
 [![Vérifier et publier](https://github.com/Jordan10980/les-10-cles/actions/workflows/site.yml/badge.svg)](https://github.com/Jordan10980/les-10-cles/actions/workflows/site.yml)
 
-> ✅ Top 10, carte, conseils et site en ligne.
-> 🚧 À venir : estimer le prix d'un bien et comparer 2023 à 2024.
+> ✅ Top 10, carte, conseils, estimation d'un bien et comparaison 2023-2024.
 
 ## Objectif
 
@@ -22,6 +21,9 @@ Vous indiquez aussi près de quelle commune vous voulez vivre : les plus proches
 Et si le choix est trop petit, le site dit **quoi changer** : par exemple, « avec 5 m² de moins,
 6 communes de plus ». Un clic applique le conseil. En touchant une commune trop chère, vous voyez
 aussi le budget qu'il faudrait.
+
+Enfin, une annonce vous plaît ? Décrivez le logement : le site le compare aux ventes réelles, dit si
+le prix demandé est normal, et montre l'évolution des prix entre 2023 et 2024.
 
 ![La carte des communes et la liste des plus proches](docs/ordinateur.jpg)
 
@@ -68,7 +70,7 @@ python main.py
 Le site s'ouvre dans votre navigateur. S'il ne s'ouvre pas, copiez l'adresse affichée dans le
 terminal. Pour arrêter le programme, appuyez sur `Ctrl + C`.
 
-Au premier lancement, le programme télécharge environ 16 Mo de données. Ensuite, il les réutilise.
+Au premier lancement, le programme télécharge environ 27 Mo de données. Ensuite, il les réutilise.
 Aucune clé d'API n'est nécessaire. La carte a besoin d'internet, la liste fonctionne sans.
 
 ## Architecture
@@ -82,6 +84,9 @@ Aucune clé d'API n'est nécessaire. La carte a besoin d'internet, la liste fonc
 | `ou_acheter/classement.py` | Classe les communes par prix |
 | `ou_acheter/budget.py` | **Le cœur du service :** calcule les 10 clés |
 | `ou_acheter/conseils.py` | Cherche le plus petit changement utile |
+| `ou_acheter/estimation.py` | Estime un bien et donne un avis sur une annonce |
+| `ou_acheter/evaluation.py` | Mesure la qualité de l'estimation |
+| `ou_acheter/evolution.py` | Compare les prix de 2023 et 2024 |
 | `ou_acheter/contours.py` | Prépare la carte |
 | `ou_acheter/service.py` | Répond aux questions de la page |
 | `ou_acheter/serveur.py` | Fait tourner le site sur l'ordinateur |
@@ -134,6 +139,28 @@ le m² en moyenne.
 | Réserver 0 clé à « aucune vente » et 10 à « toutes » | L'arrondi ne doit pas cacher une vente possible |
 | Conseiller le plus petit effort : 5, 10 puis 15 m², ou 5, 10 puis 20 % de budget | Un conseil doit rester réaliste |
 
+**Peut-on faire confiance à l'estimation ?** Oui, comme repère. Le programme cache une vente sur cinq,
+l'estime avec les autres, puis compare au vrai prix :
+
+```bash
+python main.py --evaluer
+```
+
+Sur 2 997 ventes jamais vues, l'erreur médiane est de **14,7 %**, et le vrai prix est dans la
+fourchette **3 fois sur 4**.
+
+| Méthode essayée (3 000 ventes cachées, autre tirage) | Erreur médiane |
+| --- | --- |
+| Prix médian de la commune | 15,5 % |
+| **Ventes comparables, puis communes voisines (retenue)** | **14,1 %** |
+| Machine learning (gradient boosting) | 13,9 % |
+
+Le machine learning gagne trop peu pour perdre la simplicité : ici, chaque estimation s'explique en une
+phrase. Cet essai a été fait à part, il n'est pas dans le dépôt.
+
+**2023 contre 2024 :** l'évolution d'une commune s'affiche à partir de 50 ventes par an. Même ainsi,
+elle garde une incertitude d'environ 4 points : « -6 % » veut dire « une baisse », pas « 6 % pile ».
+
 **Sécurité :** avec `python main.py`, le site n'est visible que depuis votre ordinateur. Chaque demande
 est vérifiée, et le navigateur refuse la carte (Leaflet) ou le lanceur de Python (Pyodide) si leur
 fichier a été modifié. Le site en ligne ne contient aucune adresse de logement.
@@ -165,7 +192,8 @@ et [contours des communes](https://geo.api.gouv.fr/decoupage-administratif/commu
 
 **Sur téléphone**
 
-<img src="docs/telephone.jpg" alt="La carte et la liste sur un téléphone" width="300" />
+<img src="docs/telephone.jpg" alt="Les conseils et la carte sur un téléphone" width="300" />
+<img src="docs/estimation.jpg" alt="L'estimation d'une annonce sur un téléphone" width="300" />
 
 **Dans le terminal**
 
