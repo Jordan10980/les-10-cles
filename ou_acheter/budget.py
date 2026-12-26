@@ -24,6 +24,14 @@ class Commune:
     longitude: float
 
 
+def verifier_logement(type_logement: str, surface: float) -> None:
+    """Refuse un logement impossible, avec un message compréhensible."""
+    if type_logement not in config.TYPES_LOGEMENT:
+        raise ValueError("Choisissez un appartement ou une maison.")
+    if not config.SURFACE_MIN <= surface <= config.SURFACE_MAX:
+        raise ValueError("La surface doit être comprise entre 9 et 400 m².")
+
+
 @dataclass(frozen=True)
 class Recherche:
     """Ce que cherche l'utilisateur."""
@@ -34,12 +42,9 @@ class Recherche:
 
     def __post_init__(self) -> None:
         """Refuse une demande impossible, avec un message compréhensible."""
-        if self.type_logement not in config.TYPES_LOGEMENT:
-            raise ValueError("Choisissez un appartement ou une maison.")
+        verifier_logement(self.type_logement, self.surface)
         if not config.BUDGET_MIN <= self.budget <= config.BUDGET_MAX:
             raise ValueError("Le budget doit être compris entre 10 000 € et 10 000 000 €.")
-        if not config.SURFACE_MIN <= self.surface <= config.SURFACE_MAX:
-            raise ValueError("La surface doit être comprise entre 9 et 400 m².")
 
     @property
     def prix_max(self) -> float:
@@ -79,17 +84,19 @@ def distance_km(depart: Commune, arrivee: Commune) -> float:
     return 2 * rayon_terre * asin(sqrt(a))
 
 
+def garder_comparables(ventes: list[tuple[float, float]], surface: float) -> list[float]:
+    """Renvoie les prix au m² des logements de taille proche."""
+    plus_petit = surface * (1 - config.ECART_SURFACE)
+    plus_grand = surface * (1 + config.ECART_SURFACE)
+    return [prix_m2 for taille, prix_m2 in ventes if plus_petit <= taille <= plus_grand]
+
+
 def noter_commune(recherche: Recherche, ventes: list[tuple[float, float]]) -> dict:
     """Compte les clés d'une commune à partir de ses ventes."""
-    ecart = config.ECART_SURFACE
-    plus_petit, plus_grand = recherche.surface * (1 - ecart), recherche.surface * (1 + ecart)
-
     # Chaque logement comparable est ramené à la surface voulue : un 55 m² à
     # 4 000 €/m² nous dit qu'un 60 m² aurait coûté environ 240 000 €.
     prix = [
-        prix_m2 * recherche.surface
-        for surface, prix_m2 in ventes
-        if plus_petit <= surface <= plus_grand
+        prix_m2 * recherche.surface for prix_m2 in garder_comparables(ventes, recherche.surface)
     ]
     if len(prix) < config.VENTES_MIN_CLES:
         return {

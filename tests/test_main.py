@@ -5,6 +5,8 @@ import pytest
 import requests
 
 import main
+from ou_acheter.budget import Commune
+from ou_acheter.service import Service
 
 
 class FauxServeur:
@@ -35,7 +37,7 @@ def test_affiche_le_classement(monkeypatch, capsys):
             "prix_m2": [14_288.0] * 20,
         }
     )
-    monkeypatch.setattr(main, "telecharger_ventes", lambda: [])
+    monkeypatch.setattr(main, "telecharger_ventes", lambda annee: [])
     monkeypatch.setattr(main, "telecharger_contours", lambda: None)
     monkeypatch.setattr(main, "lire_contours", lambda fichier: ({}, {}))
     monkeypatch.setattr(main, "lire_ventes", lambda fichiers: None)
@@ -69,10 +71,23 @@ def test_fabrique_le_site_en_ligne(monkeypatch, tmp_path):
     assert appels == [("service", "carte", tmp_path)]
 
 
+def test_affiche_l_evaluation(monkeypatch, capsys):
+    """Avec --evaluer, on affiche le résultat de l'examen sans lancer de serveur."""
+    service = Service(
+        {("Appartement", "A"): [(50, 4_000)] * 100},
+        {"A": Commune("A", "Ville", 48.8, 2.3)},
+        [],
+        {},
+    )
+    monkeypatch.setattr(main, "preparer_service", lambda: (service, {}))
+    assert main.main(["--evaluer"]) == 0
+    assert "erreur médiane : 0.0 %" in capsys.readouterr().out
+
+
 def test_explique_une_panne_internet(monkeypatch, capsys):
     """Sans internet, un message clair remplace une erreur technique."""
 
-    def panne():
+    def panne(annee):
         raise requests.ConnectionError("hors ligne")
 
     monkeypatch.setattr(main, "telecharger_ventes", panne)

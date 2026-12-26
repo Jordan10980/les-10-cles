@@ -18,7 +18,7 @@ def service():
     """Un service avec une seule commune et dix ventes."""
     communes = {"77284": Commune("77284", "Meaux (77)", 48.96, 2.89)}
     ventes = {("Appartement", "77284"): [(60, 3_000)] * 10}
-    return Service(ventes, communes, [])
+    return Service(ventes, communes, [], {"region": {}, "communes": {}})
 
 
 @pytest.fixture(scope="module")
@@ -55,6 +55,16 @@ def test_une_mauvaise_demande_est_expliquee(site, erreur):
     reponse = lire(f"{site}/api/recherche", **DEMANDE | erreur)
     assert reponse.status_code == 400
     assert reponse.json()["erreur"]
+
+
+def test_une_estimation(site):
+    """L'estimation passe aussi par le site, avec ou sans prix demandé."""
+    bien = {"commune": "77284", "type": "Appartement", "surface": 60}
+    adresse = f"{site}/api/estimation"
+    assert lire(adresse, **bien).json()["milieu"] == 180_000
+    assert lire(adresse, **bien, prix=198_000).json()["avis"]["ecart_pourcent"] == 10
+    assert lire(adresse, **bien, prix="cher").status_code == 400
+    assert lire(adresse, **bien | {"commune": "?"}).status_code == 400
 
 
 def test_accueil_carte_et_adresse_inconnue(site):

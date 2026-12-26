@@ -14,6 +14,12 @@ from ou_acheter.service import Service, importer
 
 RECHERCHE = "/api/recherche?budget=300000&surface=60&type=Appartement&depart=77284"
 
+ESTIMATION = "/api/estimation?commune=77284&type=Appartement&surface=60&prix=300000"
+EVOLUTIONS = {
+    "region": {"Appartement": {"pourcent": -4}},
+    "communes": {"Appartement": {"77284": {"pourcent": -5}}},
+}
+
 
 @pytest.fixture
 def service():
@@ -21,14 +27,14 @@ def service():
     communes = {"77284": Commune("77284", "Meaux (77)", 48.96, 2.89)}
     prix = [199_999.99, 277_777, 277_778, 300_001, 415_000, 500_000]
     ventes = {("Appartement", "77284"): [(s, p / s) for s in (47, 53, 61, 73) for p in prix]}
-    return Service(ventes, communes, [{"commune": "Meaux"}])
+    return Service(ventes, communes, [{"commune": "Meaux"}], EVOLUTIONS)
 
 
 def test_les_donnees_exportees_donnent_les_memes_reponses(service):
     """Le site en ligne doit répondre exactement comme l'ordinateur."""
     copie = importer(service.exporter())
     assert copie.ventes == service.ventes
-    for adresse in ("/api/accueil", RECHERCHE):
+    for adresse in ("/api/accueil", RECHERCHE, ESTIMATION):
         assert copie.repondre(adresse) == service.repondre(adresse)
 
 

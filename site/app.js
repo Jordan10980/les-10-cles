@@ -7,7 +7,7 @@ const PYODIDE = {
   adresse: "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",
   empreinte: "sha256-1OHg8GwpFi6t8MPzI8dGiEJCslfR+qlHYEQqSskp6aE=",
 };
-const FICHIERS_PYTHON = ["__init__.py", "config.py", "budget.py", "conseils.py", "service.py"];
+const FICHIERS_PYTHON = ["__init__.py", "config.py", "budget.py", "conseils.py", "estimation.py", "service.py"];
 
 const CLES_MIN_LISTE = 5;
 const COMMUNES_PAR_PAGE = 8;
@@ -212,7 +212,118 @@ function dessinerFiche() {
       );
     }
   }
-  element("fiche").replaceChildren(...contenu);
+  const lien = creer("button", "Estimer un bien ici", "lien");
+  lien.type = "button";
+  lien.addEventListener("click", () => {
+    element("bien-commune").value = commune.nom;
+    element("bien-type").value = element("type").value;
+    element("bien-surface").value = element("surface").value;
+    element("resultat-estimation").replaceChildren();
+    element("estimation").scrollIntoView();
+    element("bien-prix").focus({ preventScroll: true });
+  });
+  element("fiche").replaceChildren(...contenu, lien);
+}
+
+const evolution = (pourcent) => `${pourcent > 0 ? "+" : ""}${pourcent} %`;
+
+/** Dessine la fourchette, le prix du milieu et, s'il existe, le prix de l'annonce. */
+function dessinerEchelle({ bas, milieu, haut, avis }) {
+  const prix = [bas, haut, avis?.prix_demande ?? milieu];
+  const marge = (haut - bas) * 0.15 + 1;
+  const debut = Math.min(...prix) - marge;
+  const etendue = Math.max(...prix) + marge - debut;
+  const position = (valeur) => `${(100 * (valeur - debut)) / etendue}%`;
+
+  const echelle = creer("div", "", "echelle");
+  echelle.setAttribute("aria-hidden", "true"); // tout est écrit dans le texte
+  const fourchette = creer("span", "", "fourchette");
+  fourchette.style.left = position(bas);
+  fourchette.style.width = `${(100 * (haut - bas)) / etendue}%`;
+  const trait = creer("span", "", "milieu");
+  trait.style.left = position(milieu);
+  echelle.append(fourchette, trait);
+  if (avis) {
+    const annonce = creer("span", "", "annonce");
+    annonce.style.left = position(avis.prix_demande);
+    echelle.append(annonce);
+  }
+  return echelle;
+}
+
+function redigerAvis({ prix_demande: prix, position, ecart_pourcent: ecart }) {
+  const comparaison =
+    ecart === 0
+      ? "comme le prix du milieu"
+      : `${Math.abs(ecart)} % ${ecart > 0 ? "de plus" : "de moins"} que le prix du milieu`;
+  const conclusions = {
+    "en dessous": "C'est rare à ce prix : demandez pourquoi (travaux, logement occupé…).",
+    dedans: "C'est dans la fourchette des ventes comparables.",
+    "au-dessus": "C'est cher : vérifiez ce qui le justifie (état, étage, vue), ou négociez.",
+  };
+  return `⚫ Annonce à ${euros(prix)}, ${comparaison}. ${conclusions[position]}`;
+}
+
+function dessinerEstimation(estimation, commune) {
+  const { ventes, nombre_communes: nombre, distance_km: distance } = estimation;
+  const contenu = [
+    creer("p", `≈ ${euros(estimation.milieu)}`, "prix"),
+    creer("p", `Fourchette : de ${euros(estimation.bas)} à ${euros(estimation.haut)}, hors frais de notaire.`),
+    dessinerEchelle(estimation),
+  ];
+  if (estimation.avis) contenu.push(creer("p", redigerAvis(estimation.avis)));
+  contenu.push(
+    creer(
+      "p",
+      distance === 0
+        ? `D'après ${ventes} ventes comparables dans la commune.`
+        : `Trop peu de ventes sur place : on a élargi à ${ventes} ventes comparables, ` +
+            `dans ${nombre} commune${nombre > 1 ? "s" : ""}, jusqu'à ${distance.toLocaleString("fr-FR")} km.`,
+      "discret",
+    ),
+  );
+  if (estimation.evolution) {
+    const { prix_avant: avant, prix_apres: apres, pourcent } = estimation.evolution;
+    contenu.push(
+      creer(
+        "p",
+        `${commune}, prix médian au m² : ${euros(avant)} en 2023, ${euros(apres)} en 2024 ` +
+          `(environ ${evolution(pourcent)}).`,
+        "discret",
+      ),
+    );
+  }
+  element("resultat-estimation").replaceChildren(...contenu);
+}
+
+async function estimer() {
+  const commune = element("bien-commune").value;
+  const demande = new URLSearchParams({
+    commune: codes.get(commune) ?? "",
+    type: element("bien-type").value,
+    surface: element("bien-surface").value,
+  });
+  if (element("bien-prix").value) demande.set("prix", element("bien-prix").value);
+  try {
+    dessinerEstimation(await demander(`api/estimation?${demande}`), commune);
+  } catch (erreur) {
+    element("resultat-estimation").replaceChildren(creer("p", erreur.message, "erreur"));
+  }
+}
+
+function dessinerEvolutionRegion(region) {
+  element("evolution-region").replaceChildren(
+    ...Object.entries(region).map(([type, { prix_avant: avant, prix_apres: apres, pourcent }]) => {
+      const ligne = creer("tr");
+      ligne.append(
+        creer("td", `${type}s`),
+        creer("td", euros(avant)),
+        creer("td", euros(apres)),
+        creer("td", evolution(pourcent)),
+      );
+      return ligne;
+    }),
+  );
 }
 
 function style(contour) {
@@ -354,6 +465,7 @@ async function demarrer() {
       return ligne;
     }),
   );
+  dessinerEvolutionRegion(accueil.evolution_region);
   dessinerLegende();
   await chercher();
   await dessinerCarte();
@@ -373,6 +485,14 @@ async function demarrer() {
   element("depart").addEventListener("change", chercher);
   // Un clic sélectionne l'ancien nom : on peut taper le nouveau tout de suite.
   element("depart").addEventListener("focus", (evenement) => evenement.target.select());
+  element("formulaire-estimation").addEventListener("submit", (evenement) => {
+    evenement.preventDefault();
+    estimer();
+  });
+  // Un résultat ne doit jamais rester affiché à côté d'une autre demande.
+  element("formulaire-estimation").addEventListener("input", () => {
+    element("resultat-estimation").replaceChildren();
+  });
   element("plus").addEventListener("click", () => {
     nombreAffiche += COMMUNES_PAR_PAGE;
     dessinerListe();

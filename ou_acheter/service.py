@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 from ou_acheter import config
 from ou_acheter.budget import Commune, Recherche, VentesParCommune, chercher
 from ou_acheter.conseils import conseiller
+from ou_acheter.estimation import Bien, estimer
 
 
 class Service:
@@ -21,11 +22,13 @@ class Service:
         ventes: VentesParCommune,
         communes: dict[str, Commune],
         plus_cheres: list[dict],
+        evolutions: dict,
     ) -> None:
-        """Reçoit les ventes, les communes et le top 10."""
+        """Reçoit les ventes, les communes, le top 10 et l'évolution des prix."""
         self.ventes = ventes
         self.communes = communes
         self.plus_cheres = plus_cheres
+        self.evolutions = evolutions
 
     def repondre(self, adresse: str) -> tuple[int, str]:
         """Renvoie le code de la réponse (200 = tout va bien) et son contenu en JSON."""
@@ -36,6 +39,8 @@ class Service:
                 code, contenu = 200, self.accueillir()
             elif morceaux.path == "/api/recherche":
                 code, contenu = 200, self.rechercher(demande)
+            elif morceaux.path == "/api/estimation":
+                code, contenu = 200, self.estimer(demande)
             else:
                 code, contenu = 404, {"erreur": "Cette adresse n'existe pas."}
         except ValueError as erreur:
@@ -47,6 +52,7 @@ class Service:
         return {
             "communes": [{"code": c.code, "nom": c.nom} for c in self.communes.values()],
             "plus_cheres": self.plus_cheres,
+            "evolution_region": self.evolutions["region"],
         }
 
     def rechercher(self, demande: dict[str, str]) -> dict:
@@ -66,6 +72,21 @@ class Service:
             "conseils": conseiller(recherche, resultats, self.ventes, self.communes, depart),
         }
 
+    def estimer(self, demande: dict[str, str]) -> dict:
+        """Estime un bien et rappelle l'évolution des prix dans sa commune."""
+        try:
+            surface = float(demande["surface"])
+            prix = float(demande["prix"]) if "prix" in demande else None
+        except (KeyError, ValueError):
+            raise ValueError("Indiquez la surface et le prix en chiffres.") from None
+
+        bien = Bien(demande.get("commune", ""), demande.get("type", ""), surface, prix)
+        evolutions = self.evolutions["communes"].get(bien.type_logement, {})
+        return {
+            **estimer(bien, self.ventes, self.communes),
+            "evolution": evolutions.get(bien.code_commune),
+        }
+
     def exporter(self) -> str:
         """Écrit toutes les données dans un texte, pour le site en ligne."""
         ventes: dict[str, dict] = {type_logement: {} for type_logement in config.TYPES_LOGEMENT}
@@ -79,6 +100,7 @@ class Service:
             "ventes": ventes,
             "communes": [asdict(commune) for commune in self.communes.values()],
             "plus_cheres": self.plus_cheres,
+            "evolutions": self.evolutions,
         }
         return json.dumps(contenu, ensure_ascii=False, separators=(",", ":"))
 
@@ -92,4 +114,4 @@ def importer(texte: str) -> Service:
         for code, liste in communes.items()
     }
     communes = {commune["code"]: Commune(**commune) for commune in contenu["communes"]}
-    return Service(ventes, communes, contenu["plus_cheres"])
+    return Service(ventes, communes, contenu["plus_cheres"], contenu["evolutions"])

@@ -30,6 +30,7 @@
     <header>
       <h1>🔑 Les 10 clés</h1>
       <p>Où acheter avec votre budget en Île-de-France, d'après les ventes réelles de 2024.</p>
+      <p><a href="#estimation">Une annonce vous plaît ? Vérifiez son prix.</a></p>
     </header>
 
     <main>
@@ -79,6 +80,36 @@
         </section>
       </div>
 
+      <section id="estimation" aria-labelledby="titre-estimation">
+        <h2 id="titre-estimation">🏷️ Cette annonce est-elle au bon prix ?</h2>
+        <p class="discret">
+          Décrivez le logement : on le compare à ceux qui se sont vraiment vendus en 2024.
+        </p>
+        <form id="formulaire-estimation">
+          <label>
+            Commune du bien
+            <input id="bien-commune" list="communes" autocomplete="off" required />
+          </label>
+          <label>
+            Type de bien
+            <select id="bien-type">
+              <option>Appartement</option>
+              <option>Maison</option>
+            </select>
+          </label>
+          <label>
+            Surface (m²)
+            <input id="bien-surface" type="number" inputmode="numeric" min="9" max="400" step="any" required />
+          </label>
+          <label>
+            Prix demandé (€), facultatif
+            <input id="bien-prix" type="number" inputmode="numeric" min="10000" max="10000000" step="any" />
+          </label>
+          <button type="submit" class="principal">Estimer</button>
+        </form>
+        <div id="resultat-estimation" role="status"></div>
+      </section>
+
       <details>
         <summary>Comment lire les clés ?</summary>
         <p>
@@ -89,6 +120,30 @@
         <p>
           Avec moins de 10 ventes comparables, on préfère ne rien dire. Les clés parlent des ventes
           de 2024 : elles ne garantissent pas les prix d'aujourd'hui.
+        </p>
+      </details>
+      <details>
+        <summary>Peut-on faire confiance à l'estimation ?</summary>
+        <p>
+          On l'a testée sur près de 3 000 ventes qu'elle n'avait jamais vues. Une fois sur deux, elle
+          se trompe de moins de 15 %. Le vrai prix est dans la fourchette 3 fois sur 4.
+        </p>
+        <p>
+          Elle ne connaît ni l'état du logement, ni son étage, ni sa vue. C'est un repère pour poser
+          les bonnes questions, pas l'avis d'un expert.
+        </p>
+      </details>
+      <details>
+        <summary>2023 contre 2024 : les prix ont-ils baissé ?</summary>
+        <table>
+          <thead>
+            <tr><th>Île-de-France</th><th>Prix au m² en 2023</th><th>En 2024</th><th>Évolution</th></tr>
+          </thead>
+          <tbody id="evolution-region"></tbody>
+        </table>
+        <p class="discret">
+          Prix médian des ventes. L'évolution d'une commune s'affiche avec l'estimation, si elle
+          compte au moins 50 ventes chaque année.
         </p>
       </details>
       <details>

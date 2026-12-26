@@ -47,6 +47,10 @@ header p {
   margin: 0.25rem 0 1.25rem;
 }
 
+a {
+  color: var(--accent);
+}
+
 .discret {
   margin: 0.25rem 0;
   color: var(--discret);
@@ -233,6 +237,101 @@ select {
 
 #fiche p {
   margin: 0.25rem 0;
+}
+
+/* L'estimation */
+#estimation {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--bord);
+  border-radius: 12px;
+  background: var(--carte);
+}
+
+#estimation form {
+  align-items: end;
+  margin-top: 0.75rem;
+}
+
+.principal {
+  height: 2.9rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.principal:hover {
+  background: var(--cles-10);
+}
+
+#resultat-estimation:not(:empty) {
+  margin-top: 1rem;
+}
+
+#resultat-estimation p {
+  margin: 0.4rem 0;
+}
+
+#resultat-estimation .prix {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+#resultat-estimation .erreur {
+  color: #b3261e;
+  font-weight: 600;
+}
+
+/* La fourchette : une barre, le prix du milieu et le prix de l'annonce. */
+.echelle {
+  position: relative;
+  height: 0.9rem;
+  margin: 1.25rem 0 0.5rem;
+  border-radius: 4px;
+  background: #e9edf2;
+}
+
+.echelle span {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+
+.echelle .fourchette {
+  border-radius: 4px;
+  background: var(--cles-1);
+}
+
+.echelle .milieu {
+  width: 3px;
+  background: var(--cles-10);
+  transform: translateX(-50%);
+}
+
+.echelle .annonce {
+  top: -0.3rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: var(--texte);
+  transform: translateX(-50%);
+}
+
+.lien {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 #plus {
