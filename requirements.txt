@@ -1,0 +1,8 @@
+# Pour faire tourner le programme
+pandas>=2.2,<4
+requests>=2.32,<3
+
+# Pour vérifier le code
+pytest>=8,<10
+pytest-cov>=5,<8
+ruff>=0.9,<1

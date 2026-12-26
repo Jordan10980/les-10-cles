@@ -1,0 +1,15 @@
+# Données téléchargées par le programme (trop lourdes pour GitHub)
+donnees/
+
+# Secrets : jamais dans git
+.env
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Système
+.DS_Store

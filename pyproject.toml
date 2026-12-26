@@ -1,0 +1,18 @@
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+# E, W, F : erreurs et style | I : ordre des imports | N : noms | D : docstrings
+# B : bugs fréquents | S : sécurité | UP : Python moderne | PTH : chemins avec pathlib
+select = ["E", "W", "F", "I", "N", "D", "B", "S", "UP", "PTH"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"] # « assert » est la façon normale d'écrire un test pytest
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
