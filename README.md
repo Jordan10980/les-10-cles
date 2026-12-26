@@ -169,13 +169,15 @@ fichier a été modifié. Le site en ligne ne contient aucune adresse de logemen
 
 - l'état du logement, son étage ou sa vue ;
 - le prix des logements neufs vendus sur plan, qui sont écartés ;
-- les prix d'aujourd'hui : les ventes datent de 2024 ;
+- les prix d'aujourd'hui : les ventes datent de 2024. L'État complète parfois ces fichiers : les chiffres
+  peuvent donc bouger un peu avec le temps ;
 - les communes rurales, souvent en blanc sur la carte : il y a trop peu de ventes ;
 - votre capacité d'emprunt : « 15 000 € de plus » est un calcul, pas un conseil financier ;
 - le temps de trajet : les distances sont à vol d'oiseau.
 
-**Sources :** [ventes 2024 (DVF géolocalisées)](https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/)
-et [contours des communes](https://geo.api.gouv.fr/decoupage-administratif/communes).
+**Sources :** ventes DVF géolocalisées de
+[2024](https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/) et
+[2023](https://files.data.gouv.fr/geo-dvf/latest/csv/2023/departements/), et [contours des communes](https://geo.api.gouv.fr/decoupage-administratif/communes).
 
 ## Utilisation de l'IA
 
@@ -187,6 +189,8 @@ et [contours des communes](https://geo.api.gouv.fr/decoupage-administratif/commu
   La page annonçait aussi « au moins un logement sur deux » pour 5 clés, alors que 46 % s'arrondit
   à 5 : la phrase a été changée. Enfin, le site en ligne arrondissait les prix au m², ce qui changeait
   les clés d'une commune. Comparer ses réponses à celles de l'ordinateur a révélé l'erreur.
+- **La relecture finale :** elle a trouvé deux bugs invisibles avec une bonne connexion. Pendant le
+  chargement de la carte, la page ignorait les saisies, et une carte en panne bloquait tout le site.
 
 ## Captures d'écran
 
