@@ -1,12 +1,20 @@
-# 🏠 Où acheter avec mon budget en Île-de-France ?
+# 🔑 Les 10 clés : où acheter avec mon budget en Île-de-France ?
 
-> 🚧 Projet construit étape par étape. **Étape 1 sur 5 terminée** : des données fiables et le top 10
-> des communes les plus chères.
+> 🚧 Projet construit étape par étape. **Étape 2 sur 5 terminée** : le service et sa carte.
 
 ## Objectif
 
 Aider une personne qui veut acheter un logement à savoir **où c'est possible avec son budget**, à
 partir des ventes réelles de 2024, et non des prix affichés dans les annonces.
+
+Vous donnez votre budget, votre surface et le type de bien. Chaque commune reçoit des clés :
+
+> 🔑🔑🔑🔑🔑🔑🔑🔑 8 clés : sur 10 logements comparables vendus à Aubervilliers, environ 8 étaient dans
+> le budget (300 000 € pour un appartement de 60 m²).
+
+Vous indiquez aussi près de quelle commune vous voulez vivre : les plus proches s'affichent d'abord.
+
+![La carte des communes et la liste des plus proches](docs/ordinateur.jpg)
 
 ## Installation
 
@@ -43,18 +51,25 @@ python -m venv .venv
 python main.py
 ```
 
-Au premier lancement, le programme télécharge environ 10 Mo de données. Ensuite, il les réutilise.
-Aucune clé d'API n'est nécessaire.
+Le site s'ouvre dans votre navigateur. S'il ne s'ouvre pas, copiez l'adresse affichée dans le
+terminal. Pour arrêter le programme, appuyez sur `Ctrl + C`.
+
+Au premier lancement, le programme télécharge environ 16 Mo de données. Ensuite, il les réutilise.
+Aucune clé d'API n'est nécessaire. La carte a besoin d'internet, la liste fonctionne sans.
 
 ## Architecture
 
 | Fichier | Son rôle |
 | --- | --- |
-| `main.py` | Lance le programme et affiche le résultat |
+| `main.py` | Prépare les données, affiche le top 10 et ouvre le site |
 | `ou_acheter/config.py` | Rassemble tous les réglages |
-| `ou_acheter/telechargement.py` | Va chercher les ventes sur data.gouv.fr |
+| `ou_acheter/telechargement.py` | Va chercher les ventes et les contours des communes |
 | `ou_acheter/ventes.py` | Nettoie les ventes : une ligne = un logement vendu |
 | `ou_acheter/classement.py` | Classe les communes par prix |
+| `ou_acheter/budget.py` | **Le cœur du service :** calcule les 10 clés |
+| `ou_acheter/contours.py` | Prépare la carte |
+| `ou_acheter/serveur.py` | Relie la page web aux calculs en Python |
+| `site/` | La page : elle affiche, mais ne calcule rien |
 | `tests/` | Vérifie que chaque règle fonctionne |
 
 ## Tests
@@ -85,14 +100,29 @@ le m² en moyenne.
 | Utiliser le prix médian, pas la moyenne | Quelques ventes hors norme ne le font pas bouger |
 | Classer à partir de 20 ventes | Avec moins, le prix dépend trop du hasard |
 
+**Comment les clés sont calculées :**
+
+| Choix | Pourquoi |
+| --- | --- |
+| Compter 8 % de frais de notaire | C'est l'ordre de grandeur dans l'ancien, et on l'oublie souvent |
+| Comparer des surfaces proches (25 % d'écart au plus) | Un studio coûte plus cher au m² qu'un grand logement |
+| Ramener chaque prix à la surface voulue | Un 55 m² et un 65 m² deviennent comparables à un 60 m² |
+| Se taire sous 10 ventes comparables | « 7 sur 10 » n'aurait pas de sens avec 3 ventes |
+| Réserver 0 clé à « aucune vente » et 10 à « toutes » | L'arrondi ne doit pas cacher une vente possible |
+
+**Sécurité :** le site n'est visible que depuis votre ordinateur, chaque demande est vérifiée, et le
+navigateur refuse la bibliothèque de carte (Leaflet) si elle a été modifiée.
+
 **Ce que le programme ne sait pas :**
 
 - l'état du logement, son étage ou sa vue ;
 - le prix des logements neufs vendus sur plan, qui sont écartés ;
-- les prix d'aujourd'hui : les ventes datent de 2024.
+- les prix d'aujourd'hui : les ventes datent de 2024 ;
+- les communes rurales, souvent en blanc sur la carte : il y a trop peu de ventes ;
+- le temps de trajet : les distances sont à vol d'oiseau.
 
-**Source :** [ventes 2024 (DVF géolocalisées)](https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/),
-data.gouv.fr.
+**Sources :** [ventes 2024 (DVF géolocalisées)](https://files.data.gouv.fr/geo-dvf/latest/csv/2024/departements/)
+et [contours des communes](https://geo.api.gouv.fr/decoupage-administratif/communes).
 
 ## Utilisation de l'IA
 
@@ -101,8 +131,16 @@ data.gouv.fr.
   problème des ventes sur plusieurs lignes.
 - **Ce qu'il a fallu corriger :** supprimer simplement les lignes en double ne suffisait pas. Deux
   appartements jumeaux auraient été comptés comme un seul, au prix des deux. Un test vérifie ce cas.
+  La page annonçait aussi « au moins un logement sur deux » pour 5 clés, alors que 46 % s'arrondit
+  à 5 : la phrase a été changée.
 
 ## Captures d'écran
+
+**Sur téléphone**
+
+<img src="docs/telephone.jpg" alt="La carte et la liste sur un téléphone" width="300" />
+
+**Dans le terminal**
 
 ```text
 Les 10 communes les plus chères d'Île-de-France en 2024
